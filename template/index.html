@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNO Python</title>
+  <style>
+    :root {
+      --red: #e11d48;
+      --yellow: #facc15;
+      --green: #16a34a;
+      --blue: #2563eb;
+      --wild: #111827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      color: #f8fafc;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(34, 197, 94, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(37, 99, 235, 0.16), transparent 50%),
+        #090d16;
+      min-height: 100vh;
+    }
+    .table-wrap { max-width: 1140px; margin: 0 auto; }
+    .top-bar, .meta, .center, .color-picker {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 10px 0;
+    }
+    input, button {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 14px;
+    }
+    input { background: rgba(15, 23, 42, 0.85); color: #fff; }
+    button {
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #334155; transform: translateY(-1px); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .uno-btn {
+      background: #dc2626 !important;
+      border-color: #fca5a5 !important;
+      color: #fff !important;
+      animation: pulseUno 0.8s infinite alternate;
+    }
+    @keyframes pulseUno {
+      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
+      to { box-shadow: 0 0 18px 4px rgba(250, 204, 21, 0.85); }
+    }
+
+    .banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin: 10px 0;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .banner.uno { display: flex; background: rgba(220, 38, 38, 0.25); border: 2px solid #f87171; }
+    .banner.penalty { display: flex; background: rgba(245, 158, 11, 0.25); border: 2px solid #fbbf24; }
+    .banner.win { display: flex; background: rgba(34, 197, 94, 0.25); border: 2px solid #4ade80; }
+    .banner.info { display: flex; background: rgba(59, 130, 246, 0.22); border: 2px solid #60a5fa; }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      display: inline-block;
+    }
+    #status { color: #fbbf24; font-weight: 700; }
+    #errorBox { color: #fb7185; font-weight: 700; min-height: 22px; }
+
+    .felt {
+      margin: 16px 0;
+      padding: 20px;
+      border-radius: 24px;
+      background: radial-gradient(ellipse at center, rgba(20, 83, 45, 0.72) 0%, rgba(15, 23, 42, 0.94) 78%);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.55), 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .center { justify-content: center; gap: 24px; padding: 8px 0 16px; }
+
+    .uno-card {
+      position: relative;
+      width: 96px;
+      height: 146px;
+      flex: 0 0 96px;
+      border-radius: 14px;
+      background: #f8fafc;
+      padding: 6px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+      overflow: hidden;
+    }
+    .uno-card .face {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .uno-card .face::before {
+      content: "";
+      position: absolute;
+      width: 125%;
+      height: 76%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      transform: rotate(-28deg);
+      pointer-events: none;
+    }
+    .uno-card.wild .face::before {
+      background: conic-gradient(from 0deg, var(--red) 0deg 90deg, var(--blue) 90deg 180deg, var(--yellow) 180deg 270deg, var(--green) 270deg 360deg);
+      opacity: 0.92;
+    }
+    .uno-card.red .face { background: linear-gradient(155deg, #fb7185, var(--red) 55%, #9f1239); }
+    .uno-card.yellow .face { background: linear-gradient(155deg, #fef08a, var(--yellow) 55%, #ca8a04); }
+    .uno-card.green .face { background: linear-gradient(155deg, #4ade80, var(--green) 55%, #166534); }
+    .uno-card.blue .face { background: linear-gradient(155deg, #60a5fa, var(--blue) 55%, #1e40af); }
+    .uno-card.wild .face { background: linear-gradient(155deg, #334155, var(--wild) 65%, #030712); }
+
+    .uno-card .corner {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+      z-index: 2;
+      line-height: 1;
+    }
+    .uno-card.yellow .corner { color: #111827; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+    .uno-card .corner.tl { top: 6px; left: 7px; }
+    .uno-card .corner.br { bottom: 6px; right: 7px; transform: rotate(180deg); }
+
+    .uno-card .center-glyph {
+      position: relative;
+      z-index: 2;
+      font-size: 36px;
+      font-weight: 950;
+      color: #fff;
+      letter-spacing: -1px;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.65), -1.5px -1.5px 0 rgba(0, 0, 0, 0.45);
+      transform: rotate(-10deg);
+    }
+    .uno-card.yellow .center-glyph { color: #111827; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65); }
+    .uno-card.wild .center-glyph {
+      color: #fff;
+      background: rgba(15, 23, 42, 0.72);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 24px;
+    }
+    .deck-stack { position: relative; }
+    .deck-stack::before {
+      content: "";
+      position: absolute;
+      inset: 4px -5px -4px 5px;
+      border-radius: 14px;
+      background: #cbd5e1;
+      z-index: 0;
+    }
+    .deck-stack .uno-card { z-index: 1; }
+    .deck-label {
+      position: relative;
+      z-index: 3;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff !important;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .uno-card.playable { transform: translateY(-10px); box-shadow: 0 0 0 3px #22c55e, 0 16px 28px rgba(34, 197, 94, 0.35); }
+    .uno-card.playable:hover { transform: translateY(-16px) scale(1.03); }
+    .uno-card.disabled { opacity: 0.42; filter: grayscale(0.35); cursor: not-allowed; }
+    .uno-card.top-glow.red { box-shadow: 0 0 24px rgba(225, 29, 72, 0.75); }
+    .uno-card.top-glow.yellow { box-shadow: 0 0 24px rgba(250, 204, 21, 0.75); }
+    .uno-card.top-glow.green { box-shadow: 0 0 24px rgba(22, 163, 74, 0.75); }
+    .uno-card.top-glow.blue { box-shadow: 0 0 24px rgba(37, 99, 235, 0.75); }
+
+    .hand { display: flex; gap: 10px; overflow-x: auto; padding: 18px 8px 12px; min-height: 182px; }
+    .color-picker {
+      display: none;
+      background: rgba(15, 23, 42, 0.95);
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .color-btn.red { background: var(--red); }
+    .color-btn.yellow { background: var(--yellow); color: #111827; }
+    .color-btn.green { background: var(--green); }
+    .color-btn.blue { background: var(--blue); }
+  </style>
+</head>
+<body>
+  <div class="table-wrap">
+    <div class="top-bar">
+      <input id="roomEl" value="301" placeholder="Room" style="width:92px" />
+      <input id="nameEl" placeholder="नाम (बिना स्पेस)" style="width:170px" />
+      <button onclick="connect()">Join</button>
+      <button id="undoBtn" onclick="sendUndo()" disabled>Undo</button>
+      <button id="unoBtn" onclick="sendUno()" disabled>UNO!</button>
+      <button onclick="sendRestart()">वापस गेम चालू करो</button>
+      <span id="status">Disconnected</span>
+    </div>
+
+    <div id="alertBanner" class="banner">
+      <span id="alertText"></span>
+      <button id="bannerRestartBtn" onclick="sendRestart()" style="display:none">वापस गेम चालू करो</button>
+    </div>
+
+    <div id="errorBox"></div>
+
+    <div class="meta">
+      <span id="turnBadge" class="badge">बारी: -</span>
+      <span id="colorBadge" class="badge">
+        <span id="colorDot" class="color-dot" style="background:#475569"></span>
+        रंग: -
+      </span>
+      <span id="dirBadge" class="badge">दिशा: →</span>
+      <span id="deckBadge" class="badge">डेक: 0</span>
+      <span id="playersBadge" class="badge">प्लेयर्स: -</span>
+    </div>
+    <div id="actionLog" class="badge">लॉग: -</div>
+
+    <div class="felt">
+      <div class="center">
+        <div class="deck-stack">
+          <div id="drawBtn" class="uno-card wild" onclick="sendDraw()">
+            <div class="face">
+              <span class="corner tl">UNO</span>
+              <span class="center-glyph deck-label">DRAW</span>
+              <span class="corner br">UNO</span>
+            </div>
+          </div>
+        </div>
+        <button id="passBtn" onclick="sendPass()" disabled>PASS</button>
+        <div id="topCard" class="uno-card wild">
+          <div class="face">
+            <span class="corner tl">-</span>
+            <span class="center-glyph">-</span>
+            <span class="corner br">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="colorPicker" class="color-picker">
+        <strong>Wild रंग चुनें:</strong>
+        <button class="color-btn red" onclick="pickWildColor('red')">Red</button>
+        <button class="color-btn yellow" onclick="pickWildColor('yellow')">Yellow</button>
+        <button class="color-btn green" onclick="pickWildColor('green')">Green</button>
+        <button class="color-btn blue" onclick="pickWildColor('blue')">Blue</button>
+      </div>
+
+      <div id="handEl" class="hand"></div>
+    </div>
+  </div>
+
+  <script>
+    const COLOR_HEX = { red: "#e11d48", yellow: "#facc15", green: "#16a34a", blue: "#2563eb", wild: "#334155" };
+    let ws = null;
+    let myName = "";
+    let pendingWildIndex = null;
+
+    function formatLabel(value) {
+      return ({ skip: "⊘", reverse: "⇄", draw2: "+2", wild: "W", wild4: "+4" })[value] || value;
+    }
+
+    function connect() {
+      const roomVal = encodeURIComponent((document.getElementById("roomEl").value || "301").trim());
+      const rawName = (document.getElementById("nameEl").value || "A").trim().replace(/\s+/g, "_");
+      myName = rawName;
+      const nameVal = encodeURIComponent(rawName);
+      if (ws) { ws.onclose = null; ws.close(); }
+
+      pendingWildIndex = null;
+      document.getElementById("colorPicker").style.display = "none";
+      document.getElementById("errorBox").innerText = "";
+
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      document.getElementById("status").innerText = "Connecting...";
+      ws = new WebSocket(`${proto}://${location.host}/ws/${roomVal}/${nameVal}`);
+
+      ws.onopen = () => {
+        document.getElementById("status").innerText = `Connected: ${rawName} (Room ${decodeURIComponent(roomVal)})`;
+      };
+      ws.onerror = () => { document.getElementById("status").innerText = "WS Error - टर्मिनल चेक करो"; };
+      ws.onclose = (e) => { document.getElementById("status").innerText = `Closed (code ${e.code})`; };
+      ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type === "error") {
+          document.getElementById("errorBox").innerText = data.message;
+          return;
+        }
+        document.getElementById("errorBox").innerText = "";
+        renderState(data);
+      };
+    }
+
+    function renderState(d) {
+      const isMyTurn = d.started && !d.winner && d.turn === myName;
+
+      document.getElementById("turnBadge").innerText = d.winner ? `विजेता: ${d.winner}` : `बारी: ${d.turn || "-"}`;
+      const activeColor = d.active_color || (d.top && d.top.color !== "wild" ? d.top.color : null);
+      document.getElementById("colorDot").style.background = COLOR_HEX[activeColor] || "#475569";
+      document.getElementById("colorBadge").lastChild.textContent = ` रंग: ${activeColor || "-"}`;
+      document.getElementById("dirBadge").innerText = `दिशा: ${d.direction === -1 ? "←" : "→"}`;
+      document.getElementById("deckBadge").innerText = `डेक: ${d.deck_count ?? 0}`;
+      document.getElementById("actionLog").innerText = `लॉग: ${d.last_action || "-"}`;
+
+      const pText = (d.players || []).map(p => `${p.name}(${p.count}${p.uno ? " UNO!" : ""})`).join(" | ");
+      document.getElementById("playersBadge").innerText = `प्लेयर्स: ${pText || "-"}`;
+
+      document.getElementById("undoBtn").disabled = !d.can_undo;
+      const unoBtn = document.getElementById("unoBtn");
+      unoBtn.disabled = !d.uno_active;
+      unoBtn.classList.toggle("uno-btn", Boolean(d.uno_active));
+
+      const banner = document.getElementById("alertBanner");
+      const alertText = document.getElementById("alertText");
+      const bannerRestart = document.getElementById("bannerRestartBtn");
+      banner.className = "banner";
+      bannerRestart.style.display = d.winner ? "inline-block" : "none";
+
+      if (d.winner) {
+        banner.classList.add("win");
+        alertText.innerText = `गेम खत्म! विजेता: ${d.winner}`;
+      } else if (d.alert) {
+        banner.classList.add(d.alert.kind || "info");
+        alertText.innerText = d.alert.text;
+      } else if (d.uno_active) {
+        banner.classList.add("uno");
+        alertText.innerText = `${d.uno_target} के पास 1 कार्ड है! UNO! दबाओ।`;
+      }
+
+      const drawBtn = document.getElementById("drawBtn");
+      drawBtn.classList.toggle("disabled", !isMyTurn || d.drawn_this_turn);
+      drawBtn.classList.toggle("playable", isMyTurn && !d.drawn_this_turn);
+      document.getElementById("passBtn").disabled = !(isMyTurn && d.drawn_this_turn);
+
+      const topEl = document.getElementById("topCard");
+      if (d.top) {
+        const lbl = formatLabel(d.top.value);
+        const glowColor = activeColor && activeColor !== "wild" ? activeColor : d.top.color;
+        topEl.className = `uno-card ${d.top.color} top-glow ${glowColor}`;
+        topEl.innerHTML = `<div class="face"><span class="corner tl">${lbl}</span><span class="center-glyph">${lbl}</span><span class="corner br">${lbl}</span></div>`;
+      }
+
+      if (!isMyTurn) {
+        pendingWildIndex = null;
+        document.getElementById("colorPicker").style.display = "none";
+      }
+
+      const handEl = document.getElementById("handEl");
+      handEl.innerHTML = "";
+      (d.hand || []).forEach((c, i) => {
+        const lbl = formatLabel(c.value);
+        const el = document.createElement("div");
+        const classes = ["uno-card", c.color];
+        if (c.playable) classes.push("playable");
+        else if (isMyTurn) classes.push("disabled");
+        el.className = classes.join(" ");
+        el.innerHTML = `<div class="face"><span class="corner tl">${lbl}</span><span class="center-glyph">${lbl}</span><span class="corner br">${lbl}</span></div>`;
+        el.onclick = () => {
+          if (!ws || ws.readyState !== 1) return;
+          if (!isMyTurn) { document.getElementById("errorBox").innerText = `अभी ${d.turn || "दूसरे"} की बारी है।`; return; }
+          if (!c.playable) { document.getElementById("errorBox").innerText = "यह कार्ड अभी नहीं चल सकता।"; return; }
+          if (c.color === "wild") { pendingWildIndex = i; document.getElementById("colorPicker").style.display = "flex"; return; }
+          ws.send(JSON.stringify({ type: "play", index: i }));
+        };
+        handEl.appendChild(el);
+      });
+    }
+
+    function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+    function pickWildColor(color) { sendJson({ type: "play", index: pendingWildIndex, chosen_color: color }); pendingWildIndex = null; document.getElementById("colorPicker").style.display = "none"; }
+    function sendDraw() { sendJson({ type: "draw" }); }
+    function sendPass() { sendJson({ type: "pass" }); }
+    function sendUndo() { sendJson({ type: "undo" }); }
+    function sendUno() { sendJson({ type: "uno_call" }); }
+    function sendRestart() { sendJson({ type: "restart" }); }
+  </script>
+</body>
+</html>
